@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>F1 Heads Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pit-wall party game, loud and quick to read at arm's length
+   IDEA: a race weekend: lights-out start, a timing tower, a chequered finish
+   PICTURE: the giant card on a tarmac stage, with the 2:00 timer as a race clock
+   COLOUR and TYPE: tarmac black, F1 red, white; kerb red/white and chequer details; Titillium Web italic heavy
+   LAYOUT: one column, phone-first; setup → lights → play → results */
+:root{color-scheme:dark;--bg:#111214;--tar:#1b1c20;--line:#2c2e34;--ink:#f6f6f4;--dim:#a7a9b0;--red:#e10600;--go:#16c172;--no:#ff4d3d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-weight:900;font-style:italic;letter-spacing:-.01em;line-height:1.05;text-wrap:balance;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 18px 32px}
+.screen{display:none}.screen.on{display:block}
+.btn-red{background:var(--red);color:#fff;width:100%;font-size:20px;font-style:italic;font-weight:900}
+.btn-red:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:var(--tar);border:1px solid var(--line)}
+.kerb{height:8px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px)}
+.cheq{height:14px;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/14px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="kerb"></div>
+
+<!-- SETUP -->
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:10px 0 18px}
+.top h1{font-size:clamp(36px,10vw,52px)}
+.top h1 span{color:var(--red)}
+.top p{margin:4px 0 0;color:var(--dim)}
+label.lbl{display:block;font-weight:700;margin:0 0 6px}
+.name{width:100%;font-size:18px;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--tar)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 18px}
+.cat{position:relative;text-align:left;background:var(--tar);border:2px solid var(--line);padding:14px 14px 12px;min-height:104px;overflow:hidden}
+.cat b{display:block;font-size:22px;font-style:italic;font-weight:900;line-height:1.05}
+.cat small{color:var(--dim);font-weight:400;font-size:14px}
+.cat svg{position:absolute;right:-6px;bottom:-6px;width:64px;height:64px;opacity:.22}
+.cat[aria-pressed=true]{border-color:var(--red);background:linear-gradient(160deg,#3a0a08,var(--tar) 70%)}
+.cat[aria-pressed=true] svg{opacity:.55}
+.cat.mix{grid-column:1/-1;min-height:64px}
+.field{margin-bottom:18px}
+.board{margin-top:26px;background:var(--tar);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.board h2{font-size:22px;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.board h2 button{min-height:36px;font-size:14px;padding:4px 12px;font-style:normal;font-weight:600}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+.row .pos{font-weight:900;font-style:italic;font-size:20px;color:var(--dim)}
+.row:nth-child(2) .pos{color:var(--red)}
+.row .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .who small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.row .pts{font-weight:900;font-size:24px;font-style:italic;font-variant-numeric:tabular-nums}
+.empty{padding:6px 16px 16px;color:var(--dim);margin:0}
+.how{color:var(--dim);font-size:14px;margin:14px 0 0}
+.tilt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--tar);border:2px solid var(--line);margin-bottom:14px;padding:12px 14px}
+.tilt .sw{flex:none;width:46px;height:28px;border-radius:14px;background:#3a3c42;position:relative;transition:background .2s}
+.tilt .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.tilt[aria-pressed=true]{border-color:var(--go)}
+.tilt[aria-pressed=true] .sw{background:var(--go)}.tilt[aria-pressed=true] .sw::after{transform:translateX(18px)}
+.tilt b{display:block;font-size:17px}.tilt small{color:var(--dim);font-weight:400;font-size:14px;display:block}
+.tilt small.warn{color:#ffb020}
+@media (orientation:landscape) and (max-height:640px){
+  #s-setup .wrap{max-width:1000px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 26px;align-items:start}
+  #s-setup .top,#s-setup .field,#s-setup .lbl,#s-setup .cats,#s-setup .tilt,#s-setup #go,#s-setup .how{grid-column:1}
+  #s-setup .board{grid-column:2;grid-row:1/span 8;margin-top:10px}
+  .cats{grid-template-columns:repeat(3,minmax(0,1fr))}.cat{min-height:84px}.cat.mix{grid-column:auto;min-height:84px}
+}
+</style>
+<section class="screen on" id="s-setup"><div class="wrap">
+  <div class="top"><div><h1>F1 <span>Heads&nbsp;Up</span></h1><p>2 minutes. Swipe right if they guess it, left to pass.</p></div></div>
+  <div class="field"><label class="lbl" for="nm">Your name</label>
+    <input class="name" id="nm" maxlength="24" placeholder="e.g. Cassie" autocomplete="off"></div>
+  <span class="lbl">Choose a category</span>
+  <div class="cats" id="cats"></div>
+  <button class="tilt" id="tilt" aria-pressed="false"><span class="sw"></span><span><b>Tilt controls · forehead mode</b><small id="tiltNote">Phone on your forehead, sideways: tilt down = got it, tilt up = pass</small></span></button>
+  <button class="btn-red" id="go" disabled>Lights out →</button>
+  <p class="how">Turn the phone sideways for the big-card view. Your team describes the card; tilt it, swipe it, or tap ✓ / ✕. Arrow keys work on a laptop.</p>
+  <div class="board" id="board"></div>
+</div></section>
+
+<!-- LIGHTS -->
+<style>
+#s-lights .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:26px}
+.gantry{display:flex;gap:10px;background:#000;padding:14px;border-radius:14px;box-shadow:0 10px 30px #0008}
+.lamp{width:clamp(40px,12vw,58px);aspect-ratio:1;border-radius:50%;background:#2a0505;box-shadow:inset 0 -6px 10px #0009;transition:background .1s}
+.lamp.lit{background:radial-gradient(circle at 40% 35%,#ff7a6e,var(--red) 55%,#7a0300);box-shadow:0 0 24px var(--red)}
+#lightsMsg{font-size:clamp(28px,8vw,44px)}
+#lightsWho{color:var(--dim);margin:0}
+</style>
+<section class="screen" id="s-lights"><div class="wrap">
+  <p id="lightsWho"></p>
+  <div class="gantry" aria-hidden="true"><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i></div>
+  <h2 class="big" id="lightsMsg" aria-live="assertive">Get ready</h2>
+</div></section>
+
+<!-- PLAY -->
+<style>
+#s-play .wrap{min-height:100vh;display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.hud .p{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .p small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.clock{font-size:40px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums;background:#000;padding:2px 14px;border-radius:10px;border-bottom:3px solid var(--red)}
+.clock.hot{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.score{text-align:right;font-weight:900;font-style:italic;font-size:30px;color:var(--go)}
+.score small{display:block;font-size:13px;color:var(--dim);font-style:normal;font-weight:400}
+.bar{height:6px;background:var(--tar);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);width:100%;transition:width 1s linear}
+.stage{position:relative;flex:1;min-height:340px;display:grid;place-items:center;touch-action:none}
+.hint{position:absolute;top:50%;transform:translateY(-50%);font-weight:900;font-style:italic;font-size:22px;opacity:.25;pointer-events:none}
+.hint.l{left:0;color:var(--no)}.hint.r{right:0;color:var(--go)}
+.card{position:relative;width:min(100%,460px);aspect-ratio:4/5;max-height:62vh;background:linear-gradient(170deg,#fff,#e9e9e6);color:#111;border-radius:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px 22px;box-shadow:0 2px 0 #fff4 inset,0 24px 50px #000a;user-select:none;cursor:grab;will-change:transform}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;border-radius:22px 22px 0 0;background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/12px 12px}
+.card .tag{position:absolute;top:24px;left:0;right:0;font-size:14px;font-weight:700;color:var(--red)}
+.card .word{font-size:clamp(30px,9vw,48px);font-weight:900;font-style:italic;line-height:1.05;text-wrap:balance;overflow-wrap:anywhere}
+.card .stamp{position:absolute;top:44%;font-size:40px;font-weight:900;font-style:italic;padding:2px 16px;border:5px solid;border-radius:10px;opacity:0;transform:rotate(-12deg)}
+.card .stamp.y{right:14px;color:var(--go)}.card .stamp.n{left:14px;color:var(--no);transform:rotate(12deg)}
+.card.fly{transition:transform .28s ease-in,opacity .28s}
+.card.back{transition:transform .2s ease-out}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ctrls button{min-height:64px;font-size:22px;font-style:italic;font-weight:900}
+.b-no{background:#3a1512;color:var(--no);border:2px solid var(--no)}
+.b-yes{background:#0f3324;color:var(--go);border:2px solid var(--go)}
+.quit{background:none;color:var(--dim);font-weight:400;min-height:40px;align-self:center;font-size:14px}
+.turn{display:none;align-self:center;font-size:14px;color:var(--dim);border:1px dashed var(--line);border-radius:20px;padding:4px 12px}
+@media (orientation:portrait){.turn{display:block}}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;display:grid;place-items:center;font:italic 900 clamp(48px,14vw,120px)/1 "Titillium Web",sans-serif;color:#fff;z-index:9}
+.flash.on{animation:fl .55s ease-out}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+/* dynamic landscape: card fills the screen, buttons become side pillars */
+@media (orientation:landscape) and (max-height:640px){
+  #s-play .wrap{max-width:none;height:100vh;height:100dvh;min-height:0;padding:8px 12px;display:grid;
+    grid-template-columns:minmax(72px,13vw) minmax(0,1fr) minmax(72px,13vw);grid-template-rows:auto 6px minmax(0,1fr) auto;gap:8px 12px}
+  .hud{grid-column:1/-1}.bar{grid-column:1/-1}
+  .clock{font-size:30px;padding:0 12px}.score{font-size:24px}
+  .stage{grid-column:2;grid-row:3;min-height:0}
+  .card{aspect-ratio:auto;width:100%;height:100%;max-height:none;border-radius:18px;padding:20px 28px}
+  .card .word{font-size:clamp(34px,8.5vh,72px)}
+  .card .tag{top:20px}
+  .hint{display:none}
+  .ctrls{display:contents}
+  .b-no{grid-column:1;grid-row:3;height:100%}.b-yes{grid-column:3;grid-row:3;height:100%}
+  .ctrls button{font-size:18px;padding:6px;writing-mode:vertical-rl;text-orientation:mixed}
+  .b-no{transform:rotate(180deg)}
+  .quit{grid-column:1/-1;grid-row:4;min-height:32px;padding:2px}
+  #s-done .wrap{max-width:900px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 20px}
+  #s-done .hero{grid-row:1/span 2}#s-done .pts{font-size:96px}
+}
+</style>
+<section class="screen" id="s-play"><div class="wrap">
+  <div class="hud"><div class="p" id="hudName"></div><div class="clock" id="clock">2:00</div><div class="score" id="hudScore">0<small>guessed</small></div></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="stage" id="stage"><span class="hint l">← pass</span><span class="hint r">got it →</span></div>
+  <div class="ctrls"><button class="b-no" id="bNo" aria-label="Pass">✕ Pass</button><button class="b-yes" id="bYes" aria-label="Guessed">✓ Got it</button></div>
+  <span class="turn">↻ Turn sideways for the big card</span>
+  <button class="quit" id="bQuit">End round early</button>
+</div><div class="flash" id="flash" aria-hidden="true"></div></section>
+
+<!-- RESULTS -->
+<style>
+#s-done .hero{background:var(--tar);border-radius:16px;overflow:hidden;border:1px solid var(--line);text-align:center;margin-top:12px}
+#s-done .hero .in{padding:20px 16px 22px}
+#s-done .hero p{margin:0;color:var(--dim)}
+#s-done .pts{font-size:clamp(72px,24vw,120px);font-weight:900;font-style:italic;line-height:1;color:var(--go);font-variant-numeric:tabular-nums}
+#doneRank{font-weight:700;color:var(--ink)!important;margin-top:6px!important}
+.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.lists h3{margin:0 0 6px;font-size:16px}
+.lists ul{list-style:none;margin:0;padding:0;font-size:15px}
+.lists li{padding:6px 0;border-bottom:1px solid var(--line)}
+.lists .y h3{color:var(--go)}.lists .n h3{color:var(--no)}
+.lists .n li{color:var(--dim)}
+.acts{display:grid;gap:10px}
+</style>
+<section class="screen" id="s-done"><div class="wrap">
+  <div class="hero"><div class="cheq"></div><div class="in">
+    <p id="doneWho"></p><div class="pts" id="donePts">0</div><p>guessed in 2 minutes</p><p id="doneRank"></p>
+  </div></div>
+  <div class="lists"><div class="y"><h3 id="yH">Guessed</h3><ul id="yL"></ul></div><div class="n"><h3 id="nH">Passed</h3><ul id="nL"></ul></div></div>
+  <div class="acts"><button class="btn-red" id="next">Next player →</button><button class="btn-ghost" id="again">Same player, go again</button></div>
+</div></section>
+
+<script>
+{
+const ICON={
+ names:'<svg viewBox="0 0 64 64"><path d="M10 38a22 22 0 0 1 44 0v8H10z" fill="#fff"/><rect x="14" y="36" width="36" height="7" fill="#111"/></svg>',
+ cars:'<svg viewBox="0 0 64 64"><path d="M4 40h56l-4-6H40l-6-6h-8l-4 6H8z" fill="#fff"/><circle cx="16" cy="42" r="6" fill="#fff"/><circle cx="48" cy="42" r="6" fill="#fff"/></svg>',
+ history:'<svg viewBox="0 0 64 64"><path d="M20 10h24v8a12 12 0 0 1-24 0zM28 30h8v12h-8zM20 46h24v6H20z" fill="#fff"/></svg>',
+ recent:'<svg viewBox="0 0 64 64"><path d="M14 8v48" stroke="#fff" stroke-width="4"/><path d="M16 10h34v22H16z" fill="#fff"/><path d="M16 10h8v6h-8zm16 0h8v6h-8zm-8 6h8v6h-8zm16 0h8v6h-8zm-24 6h8v6h-8zm16 0h8v6h-8z" fill="#111"/></svg>',
+ mix:''
+};
+const CATS=[
+ {id:'names',t:'Names',d:'Drivers, bosses & legends',w:["Lewis Hamilton","Max Verstappen","Charles Leclerc","Lando Norris","Oscar Piastri","George Russell","Kimi Antonelli","Fernando Alonso","Carlos Sainz","Pierre Gasly","Esteban Ocon","Lance Stroll","Alex Albon","Nico Hülkenberg","Yuki Tsunoda","Oliver Bearman","Isack Hadjar","Gabriel Bortoleto","Liam Lawson","Franco Colapinto","Sergio Pérez","Valtteri Bottas","Daniel Ricciardo","Ayrton Senna","Michael Schumacher","Alain Prost","Niki Lauda","James Hunt","Sebastian Vettel","Kimi Räikkönen","Jenson Button","Nigel Mansell","Juan Manuel Fangio","Jackie Stewart","Mika Häkkinen","Nico Rosberg","Jim Clark","Toto Wolff","Christian Horner","Guenther Steiner","Fred Vasseur","Zak Brown","Bernie Ecclestone","Adrian Newey","Martin Brundle","Murray Walker","David Coulthard","Enzo Ferrari","Stefano Domenicali","Bono (Hamilton's engineer)"]},
+ {id:'cars',t:'Cars',d:'Famous cars & tech',w:["Ferrari F2004","McLaren MP4/4","Williams FW14B","Red Bull RB19","Mercedes W11","Lotus 79","Brabham fan car","Tyrrell six-wheeler","Brawn BGP 001","Benetton B194","Ferrari 312T","Mercedes W196","Red Bull RB9","Safety car","Medical car","DRS","Halo","Ground effect","Porpoising","Pit stop","Slick tyres","Intermediate tyres","Full wets","Diffuser","Rear wing","Front wing","Steering wheel","Power unit","V10 engine","Turbo","Sidepods","Active aero","Overtake mode","Cadillac F1 car","Audi F1 car","Tyre blankets","Wind tunnel","Telemetry","Pit lane speed limiter","Parc fermé","Bargeboards","Plank wear"]},
+ {id:'history',t:'History',d:'Moments, rivalries, scandals',w:["Senna vs Prost at Suzuka","Imola 1994","Hunt vs Lauda 1976","Lauda's Nürburgring crash","Silverstone 1950","Schumacher's seven titles","Abu Dhabi 2021","Crashgate","Spygate","Multi 21","Indianapolis 2005","Brawn's fairytale season","Hamilton's last-corner title 2008","Senna's Donington first lap","Grosjean's fireball","Spa 2021 rain race","Leave me alone, I know what I'm doing","Austria 2002 team orders","Schumacher at Jerez 1997","Verstappen's first win, Spain 2016","Rindt's posthumous title","Fangio at the Nürburgring 1957","Vettel's nine in a row","Mansell pushing his car","Rush (the film)","Drive to Survive","First night race in Singapore","Hamilton joins Ferrari","Red Bull's four-in-a-row","Rosberg retires as champion","Monaco 1984 rain","Kimi's ice cream","Alonso's two titles","Michael Masi","Toto's headset slam","Senna's six Monaco wins","GP2 engine, GP2!","Bwoah"]},
+ {id:'recent',t:'Recent races',d:'2024–2026 seasons',w:["Norris's first win, Miami 2024","Hamilton wins Silverstone 2024","Leclerc wins Monaco 2024","Verstappen from P17 in Brazil 2024","Sainz wins after appendix surgery","Piastri's first win, Hungary 2024","Leclerc wins Monza 2024","Las Vegas Strip race","Norris becomes 2025 champion","Hülkenberg's first podium","Hadjar's Zandvoort podium","Hamilton's first Ferrari race","Hamilton's Shanghai sprint win","Piastri's Baku crash","Russell wins Melbourne 2026","Antonelli's maiden win","Antonelli leads 2026 title race","Norris wins Hungary 2026","Madring, Madrid","Cadillac's debut","Audi's first season","2026 new engine rules","Abu Dhabi 2026 finale","Mercedes back on top","Verstappen's first 2026 win","Bearman at Ferrari, Jeddah 2024","Colapinto joins Williams","Qatar sprint","Miami Grand Prix","Saudi Arabian GP night race","Baku city circuit","Zandvoort orange army","Bortoleto at Sauber","Lawson's Red Bull demotion","Tsunoda to Red Bull"]},
+];
+CATS.push({id:'mix',t:'Mix it up',d:'Cards from every category',mix:true,w:[]});
+const MIX=CATS[4];MIX.w=CATS.slice(0,4).flatMap(c=>c.w);
+const DUR=120;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={};try{store=JSON.parse(localStorage.getItem('f1hu')||'{}')}catch(e){}
+let board=Array.isArray(store.board)?store.board:[];
+const decks={};
+let cat=null,player='',deck=[],yes=[],no=[],left=DUR,tick=null,cur=null,busy=false,running=false;
+const save=()=>{try{localStorage.setItem('f1hu',JSON.stringify({board,last:player}))}catch(e){}};
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const draw=()=>{const c=cat.id;if(!decks[c]||!decks[c].length)decks[c]=shuffle(cat.w);return decks[c].pop()};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* setup */
+$('cats').innerHTML=CATS.map(c=>`<button class="cat${c.mix?' mix':''}" data-c="${c.id}" aria-pressed="false"><b>${c.t}</b><small>${c.d} · ${c.w.length} cards</small>${ICON[c.id]}</button>`).join('');
+$('nm').value=store.last||'';
+const ready=()=>{$('go').disabled=!(cat&&$('nm').value.trim())};
+$('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;cat=CATS.find(c=>c.id===b.dataset.c);document.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',x===b));ready()});
+$('nm').addEventListener('input',ready);
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('go').disabled)start()});
+function renderBoard(){
+  const rows=board.slice().sort((a,b)=>b.pts-a.pts);
+  $('board').innerHTML=`<h2>Timing tower${rows.length?'<button class="btn-ghost" id="clr">Clear</button>':''}</h2>`+
+   (rows.length?rows.map((r,i)=>`<div class="row"><span class="pos">P${i+1}</span><span class="who">${esc(r.name)}<small>${esc(r.cat)}</small></span><span class="pts">${r.pts}</span></div>`).join(''):'<p class="empty">No laps yet. Scores from each round land here.</p>');
+  const c=$('clr');if(c)c.onclick=()=>{board=[];save();renderBoard()};
+}
+renderBoard();
+$('go').onclick=start;
+
+/* lights */
+function start(){
+  player=$('nm').value.trim();if(!player||!cat)return;save();
+  yes=[];no=[];left=DUR;
+  $('lightsWho').textContent=player+' · '+cat.t;$('lightsMsg').textContent='Get ready';
+  const lamps=[...document.querySelectorAll('.lamp')];lamps.forEach(l=>l.classList.remove('lit'));
+  show('s-lights');armed=false;
+  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+  lamps.forEach((l,i)=>setTimeout(()=>{l.classList.add('lit');buzz(30)},500+i*500));
+  setTimeout(()=>{lamps.forEach(l=>l.classList.remove('lit'));$('lightsMsg').textContent='Lights out!';buzz(120)},3300);
+  setTimeout(play,4000);
+}
+
+/* play */
+function play(){
+  show('s-play');running=true;
+  $('hudName').innerHTML=esc(player)+'<small>'+esc(cat.t)+'</small>';
+  updHud();$('clock').textContent=fmt(left);$('clock').classList.remove('hot');$('barFill').style.width='100%';
+  nextCard();
+  clearInterval(tick);
+  tick=setInterval(()=>{left--;$('clock').textContent=fmt(Math.max(left,0));$('barFill').style.width=(left/DUR*100)+'%';
+    if(left<=10)$('clock').classList.add('hot');if(left<=5&&left>0)buzz(40);if(left<=0)finish()},1000);
+}
+function updHud(){$('hudScore').innerHTML=yes.length+'<small>guessed</small>'}
+function nextCard(){
+  const w=draw();
+  const el=document.createElement('div');el.className='card';
+  el.innerHTML=`<span class="tag"></span><span class="word"></span><span class="stamp y">GOT IT</span><span class="stamp n">PASS</span>`;
+  el.querySelector('.word').textContent=w;
+  el.querySelector('.tag').textContent=cat.mix?(CATS.find(c=>!c.mix&&c.w.includes(w))||{}).t||'':cat.t;
+  el.dataset.w=w;
+  $('stage').appendChild(el);cur=el;busy=false;drag(el);
+}
+function decide(ok){
+  if(!running||busy||!cur)return;busy=true;
+  const el=cur,w=el.dataset.w;(ok?yes:no).push(w);updHud();buzz(ok?25:[15,40,15]);flash(ok);graceUntil=performance.now()+700;
+  el.querySelector(ok?'.y':'.n').style.opacity=1;
+  el.classList.add('fly');el.style.transform=`translateX(${ok?130:-130}vw) rotate(${ok?24:-24}deg)`;el.style.opacity=.6;
+  setTimeout(()=>el.remove(),300);
+  nextCard();
+}
+function drag(el){
+  let x0=0,dx=0,on=false;
+  el.addEventListener('pointerdown',e=>{if(busy)return;on=true;x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.classList.remove('back')});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
+    el.querySelector('.y').style.opacity=Math.max(0,dx/120);el.querySelector('.n').style.opacity=Math.max(0,-dx/120)});
+  const end=()=>{if(!on)return;on=false;
+    if(Math.abs(dx)>90)decide(dx>0);
+    else{el.classList.add('back');el.style.transform='';el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+/* tilt: g = how much the screen faces the ceiling (+1) or floor (−1); 0 = upright on forehead.
+   cos(beta)·cos(gamma) is continuous in every orientation, so landscape-left/right both work. */
+let tiltOn=false,tiltOK=false,armed=true,graceUntil=0;
+function onTilt(e){
+  if(e.beta==null)return;tiltOK=true;
+  if(!running||!tiltOn)return;
+  const r=Math.PI/180,g=Math.cos(e.beta*r)*Math.cos(e.gamma*r);
+  if(Math.abs(g)<.3){armed=true;return}
+  if(!armed||performance.now()<graceUntil)return;
+  if(g<-.6){armed=false;decide(true)}else if(g>.6){armed=false;decide(false)}
+}
+addEventListener('deviceorientation',onTilt);
+const note=(t,w)=>{const n=$('tiltNote');n.textContent=t;n.classList.toggle('warn',!!w)};
+$('tilt').onclick=async()=>{
+  if(tiltOn){tiltOn=false;$('tilt').setAttribute('aria-pressed','false');note('Phone on your forehead, sideways: tilt down = got it, tilt up = pass');return}
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted'){note('Motion access was declined. Swipes and buttons still work.',1);return}}}
+  catch(e){note('This page isn’t allowed to read motion sensors here. Swipes and buttons still work.',1);return}
+  tiltOn=true;$('tilt').setAttribute('aria-pressed','true');note('Checking sensors… give the phone a little wiggle');
+  setTimeout(()=>{if(!tiltOn)return;if(tiltOK)note('Tilt is on: down = got it, up = pass. Hold it upright between cards.');
+    else{tiltOn=false;$('tilt').setAttribute('aria-pressed','false');note('No motion sensor data here (blocked in this viewer or not a phone). Swipes and buttons still work.',1)}},1800);
+};
+function flash(ok){const f=$('flash');f.textContent=ok?'GOT IT':'PASS';f.style.background=ok?'var(--go)':'var(--no)';f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+$('bYes').onclick=()=>decide(true);$('bNo').onclick=()=>decide(false);
+$('bQuit').onclick=finish;
+addEventListener('keydown',e=>{if(!running)return;if(e.key==='ArrowRight'){e.preventDefault();decide(true)}if(e.key==='ArrowLeft'){e.preventDefault();decide(false)}});
+
+/* results */
+function finish(){
+  if(!running)return;running=false;clearInterval(tick);buzz([200,80,200]);
+  $('stage').querySelectorAll('.card').forEach(c=>c.remove());
+  board.push({name:player,cat:cat.t,pts:yes.length,at:Date.now()});save();
+  const rank=board.slice().sort((a,b)=>b.pts-a.pts).findIndex(r=>r===board[board.length-1])+1;
+  $('doneWho').textContent=player+' · '+cat.t;$('donePts').textContent=yes.length;
+  $('doneRank').textContent=board.length>1?`P${rank} of ${board.length} on the timing tower`:'First on the timing tower';
+  $('yH').textContent=`Guessed (${yes.length})`;$('nH').textContent=`Passed (${no.length})`;
+  $('yL').innerHTML=yes.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>None this time</li>';
+  $('nL').innerHTML=no.map(w=>`<li>${esc(w)}</li>`).join('')||'<li>No passes!</li>';
+  renderBoard();show('s-done');
+}
+$('next').onclick=()=>{$('nm').value='';player='';ready();show('s-setup');setTimeout(()=>$('nm').focus(),50)};
+$('again').onclick=()=>start();
+}
+</script>
+</body>
+</html>
