@@ -1,3 +1,3 @@
 ---
-title: Welcome to my blog!
+title: hello, let's get together for a round of trivia.
 ---
